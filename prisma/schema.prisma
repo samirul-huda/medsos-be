@@ -1,0 +1,92 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  // output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id             Int        @id @default(autoincrement())
+  fullname       String     @db.VarChar(255)
+  email          String     @unique @db.VarChar(255)
+  username       String     @unique @db.VarChar(100)
+  password       String     @db.VarChar(255)
+  bio            String?    @db.Text
+  image          String?    @db.VarChar(255)
+  ImageId        String?    @db.VarChar(255)
+  followingCount Int        @default(0) @db.Integer
+  followerCount  Int        @default(0) @db.Integer
+  postCount      Int        @default(0) @db.Integer
+  createdAt      DateTime   @default(now())
+  posts          Post[]
+  comments       Comment[]
+  bookmarks      Bookmark[]
+  following      Follow[]   @relation("UserFollowing")
+  followers      Follow[]   @relation("UserFollowers")
+  likes          Likes[]
+}
+
+model Post {
+  id           Int        @id @default(autoincrement()) @db.Integer
+  userId       Int        @db.Integer
+  user         User       @relation(fields: [userId], references: [id])
+  image        String     @db.VarChar(255)
+  imageId      String     @db.VarChar(255)
+  caption      String     @db.Text
+  commentCount Int        @default(0) @db.Integer
+  likeCount    Int        @default(0) @db.Integer
+  createdAt    DateTime   @default(now())
+  comments     Comment[]
+  bookmarks    Bookmark[]
+  likes        Likes[]
+}
+
+model Comment {
+  id        Int      @id @default(autoincrement()) @db.Integer
+  userId    Int      @db.Integer
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  postId    Int      @db.Integer
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  content   String   @db.Text
+  createdAt DateTime @default(now())
+}
+
+model Bookmark {
+  userId    Int      @db.Integer
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  postId    Int      @db.Integer
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, postId])
+}
+
+model Likes {
+  userId    Int      @db.Integer
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  postId    Int      @db.Integer
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, postId])
+}
+
+model Follow {
+  followerId  Int
+  followingId Int
+
+  follower  User @relation("UserFollowing", fields: [followerId], references: [id])
+  following User @relation("UserFollowers", fields: [followingId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@id([followerId, followingId])
+}
